@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Ultra Shopping</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Segoe UI;
+background:#0f172a;
+color:white;
+}
+
+/* LOGIN */
+#loginScreen{
+position:fixed;
+width:100%;
+height:100%;
+background:#020617;
+display:flex;
+justify-content:center;
+align-items:center;
+z-index:999;
+}
+
+.loginBox{
+background:#111827;
+padding:30px;
+border-radius:14px;
+width:300px;
+box-shadow:0 0 30px black;
+}
+
+input,textarea{
+width:100%;
+padding:12px;
+margin-top:10px;
+border:none;
+border-radius:8px;
+background:#1f2937;
+color:white;
+}
+
+button{
+margin-top:10px;
+padding:12px;
+border:none;
+border-radius:8px;
+font-weight:bold;
+cursor:pointer;
+}
+
+.primary{background:#22c55e;color:white;}
+.buy{background:#f59e0b;color:white;}
+
+header{
+background:linear-gradient(90deg,#22c55e,#16a34a);
+padding:15px;
+text-align:center;
+font-size:22px;
+font-weight:bold;
+}
+
+.pagina{display:none;padding:20px;}
+.ativa{display:block;}
+
+.card{
+background:#111827;
+padding:15px;
+border-radius:12px;
+margin-top:15px;
+box-shadow:0 5px 15px rgba(0,0,0,.5);
+}
+
+.item{
+display:flex;
+justify-content:space-between;
+align-items:center;
+}
+
+.modal{
+position:fixed;
+width:100%;
+height:100%;
+background:#020617;
+display:none;
+padding:20px;
+}
+
+#toast{
+position:fixed;
+bottom:30px;
+left:50%;
+transform:translateX(-50%);
+background:#22c55e;
+padding:15px 25px;
+border-radius:10px;
+display:none;
+font-weight:bold;
+}
+
+.star{font-size:28px;cursor:pointer;opacity:.4}
+.star.on{opacity:1;color:gold}
+
+</style>
+</head>
+
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+<div class="loginBox">
+<h3>Login</h3>
+<input id="user" placeholder="Usuário">
+<input id="senha" type="password" placeholder="Senha">
+<button class="primary" onclick="login()">ENTRAR</button>
+</div>
+</div>
+
+<header>🛍️ ULTRA SHOPPING</header>
+
+<!-- PUBLICAR -->
+<div id="publicarPage" class="pagina ativa">
+<h3>Publicar Produto</h3>
+<input id="nome" placeholder="Nome">
+<input id="preco" placeholder="Preço">
+<textarea id="desc" placeholder="Descrição"></textarea>
+<button class="primary" onclick="publicar()">PUBLICAR</button>
+<button onclick="abrirPagina('oficinaPage')">IR OFICINA</button>
+</div>
+
+<!-- OFICINA -->
+<div id="oficinaPage" class="pagina">
+<h2>Produtos</h2>
+<div id="lista"></div>
+<button onclick="abrirPagina('publicarPage')">+ Novo</button>
+<button onclick="verCarrinho()">🛒 Carrinho</button>
+</div>
+
+<!-- CARRINHO -->
+<div id="carrinhoPage" class="pagina">
+<h2>Carrinho</h2>
+<div id="listaCarrinho"></div>
+<button onclick="abrirPagina('oficinaPage')">← Voltar</button>
+</div>
+
+<!-- PAGAMENTO PIX (PÁGINA SEPARADA) -->
+<div id="pixPage" class="pagina">
+<h2>Pagamento PIX</h2>
+
+<p>Copie o código:</p>
+<div id="pixCode" style="background:#111827;padding:15px;border-radius:10px"></div>
+
+<button id="btnPago" class="primary" style="display:none"
+onclick="pagar()">Já paguei</button>
+
+</div>
+
+<!-- AVALIAÇÃO -->
+<div id="avaliarPage" class="pagina">
+<h2>Avaliar Produto</h2>
+
+<div>
+<span class="star" onclick="nota(1)">★</span>
+<span class="star" onclick="nota(2)">★</span>
+<span class="star" onclick="nota(3)">★</span>
+<span class="star" onclick="nota(4)">★</span>
+<span class="star" onclick="nota(5)">★</span>
+</div>
+
+<textarea id="coment"></textarea>
+
+<button class="primary" onclick="publicarAvaliacao()">
+PUBLICAR AVALIAÇÃO
+</button>
+
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+const get=k=>JSON.parse(localStorage.getItem(k))||[];
+const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+
+let produtoCompra=null;
+
+/* LOGIN */
+function login(){
+if(!user.value||!senha.value)return alert("Preencha tudo");
+loginScreen.style.display="none";
+}
+
+/* PAGINAS */
+function abrirPagina(id){
+document.querySelectorAll(".pagina")
+.forEach(p=>p.classList.remove("ativa"));
+document.getElementById(id).classList.add("ativa");
+}
+
+/* PUBLICAR */
+function publicar(){
+let p=get("produtos");
+p.push({nome:nome.value,preco:preco.value,desc:desc.value});
+set("produtos",p);
+mostrar();
+alert("Publicado!");
+}
+
+/* MOSTRAR PRODUTOS */
+function mostrar(){
+lista.innerHTML="";
+get("produtos").forEach((p,i)=>{
+lista.innerHTML+=`
+<div class="card">
+<h3>${p.nome}</h3>
+<p>R$ ${p.preco}</p>
+
+<button onclick="addCarrinho(${i})">
+Adicionar ao carrinho
+</button>
+
+<button class="buy" onclick="comprarDireto(${i})">
+⚡ COMPRAR AGORA
+</button>
+
+</div>`;
+});
+}
+
+/* CARRINHO */
+function addCarrinho(i){
+let c=get("carrinho");
+c.push(get("produtos")[i]);
+set("carrinho",c);
+alert("Adicionado!");
+}
+
+function verCarrinho(){
+listaCarrinho.innerHTML="";
+get("carrinho").forEach((p,i)=>{
+listaCarrinho.innerHTML+=`
+<div class="card item">
+<span>${p.nome}</span>
+<button onclick="comprarDireto(${i},true)">
+COMPRAR
+</button>
+</div>`;
+});
+abrirPagina("carrinhoPage");
+}
+
+/* COMPRA DIRETA */
+function comprarDireto(i,doCarrinho=false){
+
+produtoCompra= doCarrinho ?
+get("carrinho")[i] :
+get("produtos")[i];
+
+pixCode.innerText="PIX"+
+Math.random().toString(36).substring(2,12);
+
+abrirPagina("pixPage");
+
+btnPago.style.display="none";
+setTimeout(()=>btnPago.style.display="block",3000);
+}
+
+/* PAGAR */
+function pagar(){
+abrirPagina("avaliarPage");
+}
+
+/* AVALIAR */
+function nota(n){
+document.querySelectorAll(".star")
+.forEach((s,i)=>s.classList.toggle("on",i<n));
+}
+
+function publicarAvaliacao(){
+
+abrirPagina("oficinaPage");
+
+toast.innerText="✅ OBRIGADO POR AVALIAR O PRODUTO";
+toast.style.display="block";
+
+setTimeout(()=>toast.style.display="none",3000);
+}
+
+mostrar();
+
+</script>
+
+</body>
+</html>
